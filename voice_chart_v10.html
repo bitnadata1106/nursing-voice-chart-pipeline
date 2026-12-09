@@ -1,0 +1,1109 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>00병원 00병동 · 보이스 차트 v10</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, "Malgun Gothic", sans-serif; background: #f1f5f9; color: #1e293b; }
+  header { background: #0f766e; color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
+  header h1 { font-size: 17px; white-space: nowrap; }
+  .nav-left { display: flex; align-items: center; gap: 6px; }
+  .nav-btn { background: rgba(255,255,255,.18); color: #fff; padding: 6px 10px; font-size: 14px; border-radius: 8px; }
+  .nav-btn:disabled { opacity: .35; }
+  #nurseInput::placeholder { color: #9ca3af; }
+  #nurseBadge { font-size: 13px; opacity: .95; }
+  main { max-width: 560px; margin: 0 auto; padding: 16px; }
+  .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .card h2 { font-size: 15px; color: #0f766e; margin-bottom: 10px; }
+  .clock { text-align: center; }
+  .clock .date { font-size: 16px; color: #475569; }
+  .clock .time { font-size: 36px; font-weight: 800; color: #0f766e; letter-spacing: 2px; }
+  label { font-size: 13px; color: #64748b; display: block; margin-bottom: 6px; }
+  input, textarea, select { width: 100%; padding: 12px; font-size: 16px; border: 1px solid #cbd5e1; border-radius: 8px; }
+  input:disabled { background: #f1f5f9; color: #64748b; }
+  textarea { min-height: 90px; font-size: 14px; }
+  .row { display: flex; gap: 8px; }
+  .row input { flex: 1; }
+  .ac-wrap { position: relative; flex: 1; }
+  .ac-list { position: absolute; left: 0; right: 0; top: 100%; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; margin-top: 4px; box-shadow: 0 4px 12px rgba(0,0,0,.12); z-index: 20; overflow: hidden; }
+  .ac-item { padding: 12px; font-size: 16px; cursor: pointer; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; }
+  .ac-item:hover, .ac-item.active { background: #ecfdf5; }
+  .ac-item small { color: #64748b; }
+  .btn-gray { background: #94a3b8; color: #fff; }
+  .hero { background: linear-gradient(135deg, #0f766e, #14b8a6); color: #fff; border-radius: 16px; padding: 24px 16px; text-align: center; margin-bottom: 14px; }
+  .hero .hosp { font-size: 22px; font-weight: 800; }
+  .hero .greet { font-size: 14px; opacity: .9; margin: 4px 0 14px; }
+  .hero .date { font-size: 15px; opacity: .95; }
+  .hero .time { font-size: 40px; font-weight: 800; letter-spacing: 2px; }
+  .btn-rec { background: #0f766e; color: #fff; width: 100%; font-size: 18px; padding: 16px; }
+  tr.neg td { background: #f1f5f9; color: #64748b; text-decoration: line-through; }
+  tr.neg td.status, tr.neg td.chk { text-decoration: none; }
+  .status { font-size: 12px; font-weight: 700; white-space: nowrap; }
+  .chk input { width: 20px; height: 20px; }
+  .dose-edit { display: flex; gap: 4px; }
+  .dose-edit input { width: 64px; padding: 6px; font-size: 14px; }
+  .dose-edit select, td select.route { padding: 6px 4px; font-size: 13px; width: auto; }
+  tr.note-row td { border-bottom: 1px solid #e2e8f0; padding-top: 0; }
+  tr.note-row input { padding: 6px 8px; font-size: 13px; }
+  .need { color: #dc2626; font-weight: 700; }
+  .step { display: inline-block; background: #0f766e; color: #fff; border-radius: 999px; padding: 2px 8px; font-size: 12px; margin-right: 4px; }
+  .locked-note { background: #ecfdf5; color: #166534; padding: 8px 10px; border-radius: 8px; font-size: 13px; margin-top: 10px; }
+  button { padding: 12px 16px; font-size: 15px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-main { background: #0f766e; color: #fff; }
+  .btn-sub { background: #e2e8f0; color: #334155; }
+  .btn-danger { background: #dc2626; color: #fff; }
+  .btn-stop { background: #dc2626; color: #fff; width: 100%; font-size: 18px; padding: 16px; }
+  .btn-copy { background: #2563eb; color: #fff; width: 100%; }
+  .btn-full { width: 100%; margin-top: 8px; }
+  .hidden { display: none !important; }
+  .msg { font-size: 13px; margin-top: 6px; }
+  .ok { color: #059669; } .err { color: #dc2626; }
+  #reader { width: 100%; margin-top: 10px; }
+  .rec-bar { background: #fee2e2; color: #b91c1c; padding: 10px 14px; border-radius: 10px; display: flex; align-items: center; gap: 8px; font-weight: 700; margin-bottom: 14px; position: sticky; top: 56px; z-index: 5; }
+  .rec-bar.done { background: #dcfce7; color: #166534; }
+  .dot { width: 12px; height: 12px; background: #dc2626; border-radius: 50%; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+  .pid { font-size: 24px; font-weight: 800; letter-spacing: 1px; }
+  .info { display: grid; grid-template-columns: 90px 1fr; gap: 6px; font-size: 14px; margin-top: 8px; }
+  .info dt { color: #64748b; } .info dd { font-weight: 600; }
+  .warn { color: #dc2626; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { border-bottom: 1px solid #e2e8f0; padding: 8px 4px; text-align: left; }
+  th { color: #64748b; font-weight: 600; font-size: 12px; }
+  tr.allergy td { background: #fee2e2; color: #b91c1c; font-weight: 700; }
+  .del { background: none; color: #94a3b8; padding: 2px 6px; font-size: 14px; }
+  .manual { display: grid; grid-template-columns: 2fr 1.2fr 1fr auto; gap: 6px; margin-top: 10px; }
+  .manual input, .manual select { padding: 8px; font-size: 14px; }
+  .manual button { padding: 8px 10px; font-size: 14px; }
+  .live { font-size: 14px; background: #f8fafc; border-radius: 8px; padding: 10px; min-height: 60px; white-space: pre-wrap; }
+  .interim { color: #94a3b8; }
+  .mode-bar { font-size: 13px; background: #f1f5f9; border-radius: 8px; padding: 8px 10px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .mode-bar button { padding: 6px 10px; font-size: 12px; }
+  .sr-error { background: #fef3c7; color: #92400e; border-radius: 8px; padding: 10px; font-size: 13px; margin-top: 8px; line-height: 1.5; }
+  .history-item { border-left: 3px solid #0f766e; padding: 8px 10px; margin-bottom: 10px; background: #f8fafc; border-radius: 0 8px 8px 0; font-size: 13px; white-space: pre-wrap; }
+  .history-item .meta { color: #64748b; font-size: 12px; margin-bottom: 4px; }
+  .empty { color: #94a3b8; font-size: 13px; }
+  .locked { background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px; padding: 10px; font-size: 14px; margin-top: 10px; }
+  /* 팝업 */
+  .overlay { position: fixed; inset: 0; background: rgba(15,23,42,.55); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 20px; }
+  .modal { background: #fff; border-radius: 16px; padding: 24px; width: 100%; max-width: 360px; text-align: center; }
+  .modal .photo { width: 96px; height: 120px; border-radius: 8px; margin: 0 auto 12px; display: flex; align-items: center; justify-content: center; font-size: 40px; font-weight: 800; color: #fff; }
+  .modal .name { font-size: 20px; font-weight: 800; }
+  .modal .sub { color: #64748b; font-size: 14px; margin: 4px 0 14px; }
+  .modal .q { font-size: 16px; margin-bottom: 18px; line-height: 1.5; }
+  .modal .btns { display: flex; gap: 10px; } .modal .btns button { flex: 1; padding: 14px; font-size: 16px; }
+  .modal.alert-modal { border: 4px solid #dc2626; }
+  .modal.alert-modal .icon { font-size: 48px; }
+  .modal.alert-modal .title { font-size: 20px; font-weight: 800; color: #dc2626; margin: 6px 0 10px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="nav-left">
+    <h1>🏥 00병원 00병동</h1>
+    <button class="nav-btn" id="backBtn" onclick="goBack()" disabled title="뒤로가기">◀ 뒤로</button>
+    <button class="nav-btn" id="homeBtn" onclick="goHome()" title="홈">🏠 홈</button>
+  </div>
+  <span id="nurseBadge">간호사 미확인</span>
+</header>
+
+<main>
+  <!-- ========== 기본 화면 ========== -->
+  <section id="homeScreen">
+    <div class="hero">
+      <div class="hosp">🏥 00병원 00병동</div>
+      <div class="greet">🎙️ 보이스 차트 · 오늘도 수고 많으십니다</div>
+      <div class="date" id="clockDate"></div>
+      <div class="time" id="clockTime"></div>
+    </div>
+
+    <div class="card">
+      <h2>🔐 간호사 로그인</h2>
+      <div id="loginForm">
+        <label>사번</label>
+        <input id="empInput" placeholder="사번을 입력하세요 (예: N2019-031)" autocomplete="username" autocapitalize="characters">
+        <label style="margin-top:10px">비밀번호</label>
+        <input id="pwInput" type="password" placeholder="비밀번호를 입력하세요" autocomplete="current-password">
+        <button class="btn-main btn-full" id="loginBtn" onclick="login()">로그인</button>
+      </div>
+      <div id="nurseMsg" class="msg"></div>
+      <div id="lockedBox" class="locked hidden"></div>
+      <button class="btn-main btn-full hidden" id="goSearchBtn" onclick="showScreen('searchScreen')">🔎 환자 조회 화면으로</button>
+      <button class="btn-gray btn-full hidden" id="logoutBtn" onclick="releaseNurse()">✔️ 업무 완료 (로그아웃)</button>
+      <p class="msg" style="color:#94a3b8">🔒 30분 동안 사용하지 않으면 자동으로 로그아웃됩니다.</p>
+    </div>
+  </section>
+
+  <!-- ========== 환자 조회 화면 ========== -->
+  <section id="searchScreen" class="hidden">
+    <div class="card">
+      <h2>📷 환자 바코드 인식</h2>
+      <button class="btn-main btn-full" id="scanBtn" onclick="toggleScan()">바코드 스캔 시작</button>
+      <div id="reader"></div>
+      <div id="scanMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>⌨️ 환자 번호 직접 입력</h2>
+      <div class="row">
+        <input id="pidInput" placeholder="예: 2024-0001" inputmode="numeric">
+        <button class="btn-main" onclick="openPatient(document.getElementById('pidInput').value)">확인</button>
+      </div>
+      <div id="pidMsg" class="msg"></div>
+      <p class="msg" style="color:#94a3b8">테스트용 번호: 2024-0001, 2024-0002, 2024-0003</p>
+    </div>
+
+    <button class="btn-sub btn-full" onclick="stopScan(); showScreen('homeScreen')">🏠 홈 화면</button>
+  </section>
+
+  <!-- ========== 환자 화면 ========== -->
+  <section id="patientScreen" class="hidden">
+    <div id="recBar" class="rec-bar"><span class="dot"></span><span id="recText">녹음 중 00:00</span></div>
+
+    <div class="card">
+      <h2>🆔 환자 식별</h2>
+      <div class="pid" id="pPid"></div>
+      <dl class="info" id="pInfo"></dl>
+    </div>
+
+    <div class="mode-bar"><span id="modeText">모드 확인 중...</span><button class="btn-sub" id="modeResetBtn" onclick="resetMode()">동시 모드 다시 시도</button></div>
+
+    <button class="btn-stop" id="stopBtn" onclick="stopTreatment()">⏹ 처치완료 (녹음 중지)</button>
+    <button class="btn-rec hidden" id="newRecBtn" onclick="newRecording()">🎙️ 새 녹음 시작</button>
+
+    <div class="card" style="margin-top:14px">
+      <h2>📝 실시간 받아쓰기</h2>
+      <div class="live" id="liveText"><span class="empty">말씀하시면 여기에 표시됩니다...</span></div>
+      <div class="sr-error hidden" id="srError"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="step">1</span>💊 약물 투여</h2>
+      <table>
+        <thead><tr><th>투여<br>확인</th><th>약물명</th><th>투여량</th><th>경로</th><th>상태</th><th></th></tr></thead>
+        <tbody id="medTable"></tbody>
+      </table>
+      <div class="manual" id="manualRow">
+        <input id="mName" placeholder="약물명">
+        <input id="mDose" placeholder="용량 (예: 2mg)">
+        <select id="mRoute"><option>IV</option><option>PO</option><option>IM</option><option>SC</option><option>-</option></select>
+        <button class="btn-main" onclick="addManualMed()">추가</button>
+      </div>
+      <p class="msg" style="color:#94a3b8" id="medHelp">녹음 중에는 자동으로 찾은 약물이 표시돼요. 처치완료 후 투여량·경로·특이사항을 수정할 수 있어요.</p>
+      <button class="btn-main btn-full hidden" id="confirmMedBtn" onclick="confirmMeds()">💾 약물 기록 확정</button>
+      <div id="medLocked" class="locked-note hidden">✅ 약물 기록이 확정되었습니다. <a href="#" onclick="unlockMeds();return false">다시 수정하기</a></div>
+      <div id="medMsg" class="msg"></div>
+    </div>
+
+    <div class="card hidden" id="resultCard">
+      <h2><span class="step">2</span>🤖 AI 요약 차팅</h2>
+      <textarea id="summaryText" style="min-height:200px"></textarea>
+      <p class="msg" style="color:#94a3b8">요약 내용은 직접 고칠 수 있어요.</p>
+      <button class="btn-copy btn-full" onclick="copySummary()">📋 EMR용 기록 복사</button>
+      <button class="btn-main btn-full" onclick="saveRecord()">💾 최종 차팅 저장</button>
+      <div id="copyMsg" class="msg"></div>
+    </div>
+
+    <div class="card hidden" id="recCard">
+      <h2>🔊 원본 녹음</h2>
+      <audio id="audioPlayer" controls style="width:100%"></audio>
+      <button class="btn-sub btn-full" id="downloadBtn">⬇️ 원본 녹음 파일 저장</button>
+      <h2 style="margin-top:16px">📄 녹음 전체 텍스트</h2>
+      <textarea id="fullText" readonly></textarea>
+    </div>
+
+    <button class="btn-sub btn-full" onclick="backToSearch()">🔎 환자 조회 화면으로</button>
+
+    <div class="card" style="margin-top:14px">
+      <h2>🕘 이전 기록</h2>
+      <div id="history"></div>
+    </div>
+  </section>
+</main>
+
+<!-- 간호사 확인 팝업 -->
+<div class="overlay hidden" id="nurseModal">
+  <div class="modal">
+    <div class="photo" id="mPhoto"></div>
+    <div class="name" id="mNurseName"></div>
+    <div class="sub" id="mNurseId"></div>
+    <div class="q" id="mQuestion"></div>
+    <div class="btns">
+      <button class="btn-sub" onclick="answerNurse(false)">아니오</button>
+      <button class="btn-main" onclick="answerNurse(true)">예</button>
+    </div>
+  </div>
+</div>
+
+<!-- 알레르기 약물 투여 이중 확인 팝업 -->
+<div class="overlay hidden" id="allergyConfirmModal">
+  <div class="modal alert-modal">
+    <div class="icon">⚠️</div>
+    <div class="title">알레르기 약물 투여 확인</div>
+    <div class="q" id="acText"></div>
+    <div id="acReasonBox" class="hidden" style="text-align:left;margin-bottom:12px">
+      <label>투여 사유 (필수)</label>
+      <textarea id="acReason" style="min-height:70px" placeholder="예: 담당의 지시하 투여, 탈감작 처치"></textarea>
+      <div id="acMsg" class="msg"></div>
+    </div>
+    <div class="btns" id="acBtns">
+      <button class="btn-sub" onclick="allergyAnswer(false)">아니오<br><small>투여 안 함</small></button>
+      <button class="btn-danger" onclick="allergyAnswer(true)">예<br><small>실제 투여함</small></button>
+    </div>
+    <div class="btns hidden" id="acReasonBtns">
+      <button class="btn-sub" onclick="allergyAnswer(false)">취소 (투여 안 함)</button>
+      <button class="btn-danger" onclick="allergyReasonOk()">사유 저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 알레르기 경고 팝업 (녹음은 계속) -->
+<div class="overlay hidden" id="allergyModal">
+  <div class="modal alert-modal">
+    <div class="icon">⚠️</div>
+    <div class="title">알레르기 경고</div>
+    <div class="q" id="allergyText"></div>
+    <p class="msg" style="color:#64748b;margin-bottom:14px">🔴 녹음은 계속 진행 중입니다.</p>
+    <button class="btn-danger btn-full" onclick="document.getElementById('allergyModal').classList.add('hidden')">확인</button>
+  </div>
+</div>
+
+<script>
+// ---------- 데이터베이스(Supabase) 연결 ----------
+// v9: 간호사·환자 정보는 파일에 없고, 모두 Supabase에서 불러옵니다.
+// ⚠️ Publishable key만 사용. Secret key는 절대 넣지 마세요.
+const SUPABASE_URL = "https://nqkblopwvdtnarlbvkgn.supabase.co";
+const SUPABASE_KEY = "sb_publishable_S9IIgaoCgC8K6yBu-NnUYQ_ZHEkGw20";
+const DB_HEADERS = { "apikey": SUPABASE_KEY, "Content-Type": "application/json" };
+
+// ---------- 로그인 (Supabase Auth) ----------
+// 간호사는 사번만 입력 → 앱이 "사번@example.com" 으로 바꿔서 로그인
+const LOGIN_DOMAIN = "@example.com";
+const IDLE_LIMIT_MIN = 30;      // 이 시간 동안 사용이 없으면 자동 로그아웃
+let session = null;             // { access_token, refresh_token, expires_at }
+try { session = JSON.parse(localStorage.getItem("vc_session") || "null"); } catch (e) {}
+
+async function authFetch(path, body) {
+  const res = await fetch(`${SUPABASE_URL}/auth/v1/${path}`, { method: "POST", headers: DB_HEADERS, body: JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error_description || data.msg || data.message || `(${res.status})`);
+  return data;
+}
+function saveSession(d) {
+  session = { access_token: d.access_token, refresh_token: d.refresh_token, expires_at: Date.now() + (d.expires_in || 3600) * 1000 };
+  localStorage.setItem("vc_session", JSON.stringify(session));
+}
+// 로그인 토큰이 곧 만료되면 자동으로 새로 받기
+async function getToken() {
+  if (!session) throw new Error("로그인이 필요합니다.");
+  if (Date.now() > session.expires_at - 60000) {
+    try { saveSession(await authFetch("token?grant_type=refresh_token", { refresh_token: session.refresh_token })); }
+    catch (e) { forceLogout("로그인이 만료되었습니다. 다시 로그인해 주세요."); throw new Error("로그인이 만료되었습니다."); }
+  }
+  return session.access_token;
+}
+async function authHeaders(extra = {}) {
+  return { ...DB_HEADERS, "Authorization": "Bearer " + await getToken(), ...extra };
+}
+async function dbGet(table, query) {
+  const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${query}`, { headers: await authHeaders() });
+  if (res.status === 401) { forceLogout("로그인이 만료되었습니다. 다시 로그인해 주세요."); throw new Error("로그인 필요"); }
+  if (!res.ok) throw new Error(`(${res.status}) ${await res.text()}`);
+  return res.json();
+}
+const enc = encodeURIComponent;
+
+// ---------- 약물 사전 (v2 확장) ----------
+const MED_DICT = [
+  "아스피린","타이레놀","아세트아미노펜","이부프로펜","부루펜","케토롤락","트라마돌","모르핀","펜타닐","옥시코돈",
+  "세프트리악손","세파졸린","아목시실린","페니실린","반코마이신","피페라실린","메트로니다졸","레보플록사신",
+  "인슐린","메트포르민","헤파린","와파린","클로피도그렐","에녹사파린",
+  "라식스","푸로세미드","판토프라졸","라니티딘","메토클로프라미드","온단세트론","덱사메타손","메틸프레드니솔론",
+  "암로디핀","로사르탄","니트로글리세린","디곡신","염화칼륨","생리식염수","포도당","하트만","알부민","수액",
+  "항생제","진통제","해열제","수면제","변비약"
+];
+// 길이가 긴 단위를 먼저 (밀리그램이 '밀리'보다 먼저 잡히도록)
+const UNITS = ["밀리그램","밀리리터","마이크로그램","mcg","mg","ml","mL","cc","시시","씨씨","그램","리터","키로","미리","밀리","단위","유닛","unit","IU","바이알","앰플","앰풀","팩","병","정","알","캡슐","포","g","L"];
+const UNIT_RE = "(" + UNITS.join("|") + ")";
+const UNIT_NORM = { "밀리그램":"mg","밀리리터":"mL","ml":"mL","미리":"mL","밀리":"mL","시시":"cc","씨씨":"cc","그램":"g","리터":"L","키로":"kg","마이크로그램":"mcg","유닛":"단위","unit":"단위","앰풀":"앰플","알":"정" };
+const ROUTES = [["정맥","IV"],["IV","IV"],["아이브이","IV"],["근육","IM"],["IM","IM"],["피하","SC"],["SC","SC"],["경구","PO"],["복용","PO"],["드셨","PO"],["먹","PO"],["삼키","PO"]];
+
+// ---------- 음성인식 오타 교정 목록 (자주 틀리는 단어 → 올바른 단어) ----------
+const CORRECTIONS = {
+  "진동제": "진통제", "진통 재": "진통제", "해열 재": "해열제", "항생 재": "항생제",
+  "타이레롤": "타이레놀", "타이래놀": "타이레놀", "아스피링": "아스피린", "아스필린": "아스피린",
+  "세프트리아손": "세프트리악손", "세프트리 악송": "세프트리악손", "인슐렌": "인슐린", "라식스를": "라식스 를",
+  "생리 식염수": "생리식염수", "식염수": "생리식염수", "생리생리식염수": "생리식염수"
+};
+function correctText(t) {
+  for (const k in CORRECTIONS) t = t.split(k).join(CORRECTIONS[k]);
+  return t.split("생리생리식염수").join("생리식염수");
+}
+
+// ---------- 한글 숫자 → 숫자 변환 ----------
+function sinoToNum(word) {
+  const d = { 일:1, 이:2, 삼:3, 사:4, 오:5, 육:6, 칠:7, 팔:8, 구:9 };
+  const m = { 십:10, 백:100, 천:1000 };
+  let total = 0, cur = 0;
+  for (const ch of word) {
+    if (d[ch]) cur = d[ch];
+    else if (m[ch]) { total += (cur || 1) * m[ch]; cur = 0; }
+    else return null;
+  }
+  return total + cur;
+}
+function normalizeNumbers(text) {
+  text = correctText(text);
+  const unitPart = "\\s*(" + UNITS.filter(u => /[가-힣]/.test(u)).join("|") + ")";
+  // 반 정, 반 앰플 → 0.5
+  text = text.replace(new RegExp("(^|[^가-힣])반" + unitPart, "g"), (_, p, u) => `${p}0.5${u}`);
+  // 한 알, 두 정 (고유어 숫자)
+  const native = { 한:1, 두:2, 세:3, 네:4, 다섯:5 };
+  text = text.replace(new RegExp("(한|두|세|네|다섯)\\s*(정|알|앰플|앰풀|팩|병|바이알|캡슐|포)", "g"), (_, n, u) => `${native[n]}${u}`);
+  // 일정, 오백 미리, 이십 단위 (한자어 숫자)
+  text = text.replace(new RegExp("([일이삼사오육칠팔구십백천]+)" + unitPart, "g"), (all, n, u) => {
+    const v = sinoToNum(n); return v ? `${v}${u}` : all;
+  });
+  return text;
+}
+
+// ---------- 상태 ----------
+// 이 기기에 고정된 간호사 (이름·사번·근무만 기기에 기억)
+let currentNurseInfo = null;   // 로그인한 간호사 { name, emp_no, shift, color, role }
+let currentNurse = "";
+let pendingNurse = null, currentPid = "", currentPatient = null;
+let mediaRecorder, audioChunks = [], audioBlob = null, recognition = null;
+let isRecording = false, finalText = "", timerId = null, startTime = 0, scanner = null;
+let autoMeds = [], manualMeds = [], warnedAllergy = new Set(), isSaved = true;
+
+// ---------- 시계 ----------
+function tick() {
+  const now = new Date();
+  document.getElementById("clockDate").textContent = now.toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "short" });
+  document.getElementById("clockTime").textContent = now.toLocaleTimeString("ko-KR", { hour12: false });
+}
+tick(); setInterval(tick, 1000);
+
+// ---------- 화면 전환 ----------
+let currentScreen = "homeScreen";
+function showScreen(id) {
+  ["homeScreen","searchScreen","patientScreen"].forEach(s => document.getElementById(s).classList.toggle("hidden", s !== id));
+  currentScreen = id;
+  document.getElementById("backBtn").disabled = (id === "homeScreen");
+  window.scrollTo(0, 0);
+}
+
+// 상단 뒤로가기: 환자 화면 → 환자 조회 → 기본 화면
+function goBack() {
+  if (currentScreen === "patientScreen") backToSearch();
+  else if (currentScreen === "searchScreen") { stopScan(); showScreen("homeScreen"); }
+}
+
+// 상단 홈: 어느 화면에서든 기본 화면으로
+function goHome() {
+  if (currentScreen === "patientScreen") {
+    if (isRecording && !confirm("녹음 중입니다. 처치완료 처리하고 홈으로 갈까요?")) return;
+    if (isRecording) stopTreatment();
+    else if (!isSaved && confirm("저장하지 않은 기록이 있습니다. 저장할까요?")) saveRecord();
+    mediaRecorder = null;
+  }
+  stopScan();
+  showScreen("homeScreen");
+}
+
+// ---------- 간호사 로그인 / 로그아웃 ----------
+document.getElementById("pwInput").addEventListener("keydown", e => { if (e.key === "Enter" && !e.isComposing) login(); });
+
+async function login() {
+  const emp = document.getElementById("empInput").value.trim();
+  const pw = document.getElementById("pwInput").value;
+  if (!emp || !pw) { setMsg("nurseMsg", "사번과 비밀번호를 입력하세요.", false); return; }
+  document.getElementById("loginBtn").disabled = true;
+  setMsg("nurseMsg", "🔐 로그인 중...", true);
+  try {
+    saveSession(await authFetch("token?grant_type=password", { email: emp.toLowerCase() + LOGIN_DOMAIN, password: pw }));
+    document.getElementById("pwInput").value = "";
+    await loadMyNurseInfo(true);
+  } catch (e) {
+    session = null; localStorage.removeItem("vc_session");
+    const msg = /invalid/i.test(e.message) ? "사번 또는 비밀번호가 올바르지 않습니다." : "로그인 실패: " + e.message;
+    setMsg("nurseMsg", msg, false);
+  } finally { document.getElementById("loginBtn").disabled = false; }
+}
+
+// 로그인한 계정과 연결된 간호사 정보 불러오기
+async function loadMyNurseInfo(askShift) {
+  const token = await getToken();
+  const uid = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sub;
+  const rows = await dbGet("nurses", `select=name,emp_no,shift,color,role,active&user_id=eq.${uid}`);
+  if (!rows.length || rows[0].active === false) { forceLogout("이 계정은 간호사 정보와 연결되어 있지 않거나 비활성 상태입니다. 관리자에게 문의하세요."); return; }
+  const n = rows[0];
+  pendingNurse = { name: n.name, emp_no: n.emp_no, shift: n.shift, color: n.color || "#0f766e", role: n.role };
+  if (!askShift) { currentNurseInfo = pendingNurse; currentNurse = n.name; applyNurseLock(); showScreen("searchScreen"); return; }
+  setMsg("nurseMsg", "", true);
+  const photo = document.getElementById("mPhoto");
+  photo.style.background = pendingNurse.color; photo.textContent = n.name[0];
+  document.getElementById("mNurseName").textContent = n.name + (n.role === "admin" ? " (관리자)" : " 간호사");
+  document.getElementById("mNurseId").textContent = "사번 " + n.emp_no;
+  document.getElementById("mQuestion").innerHTML = `오늘 근무 <b>(${escapeHtml(n.shift || "-")})</b>가 맞습니까?`;
+  document.getElementById("nurseModal").classList.remove("hidden");
+}
+
+function answerNurse(yes) {
+  document.getElementById("nurseModal").classList.add("hidden");
+  if (!yes) { forceLogout("근무 정보가 다르면 관리자에게 문의해 주세요.", true); return; }
+  currentNurseInfo = pendingNurse; currentNurse = pendingNurse.name;
+  touchActivity();
+  applyNurseLock();
+  showScreen("searchScreen");
+}
+
+function applyNurseLock() {
+  const box = document.getElementById("lockedBox"), on = !!currentNurseInfo;
+  document.getElementById("loginForm").classList.toggle("hidden", on);
+  document.getElementById("goSearchBtn").classList.toggle("hidden", !on);
+  document.getElementById("logoutBtn").classList.toggle("hidden", !on);
+  box.classList.toggle("hidden", !on);
+  if (on) {
+    const n = currentNurseInfo, admin = n.role === "admin" ? " · 관리자" : "";
+    box.innerHTML = `🔒 <b>${escapeHtml(n.name)}</b>님 로그인 중 (사번 ${escapeHtml(n.emp_no)}, ${escapeHtml(n.shift || "-")}${admin})`;
+    document.getElementById("nurseBadge").textContent = `👩‍⚕️ ${n.name} · ${n.shift || "-"}${admin}`;
+  } else {
+    document.getElementById("nurseBadge").textContent = "로그인 필요";
+  }
+}
+
+// 업무 완료 = 로그아웃
+async function releaseNurse() {
+  if (isRecording) stopTreatment();
+  if (session) { try { await fetch(`${SUPABASE_URL}/auth/v1/logout`, { method: "POST", headers: await authHeaders() }); } catch (e) {} }
+  forceLogout("업무 완료 처리되었습니다. 수고하셨습니다! 다음 간호사가 로그인할 수 있어요.", true);
+}
+function forceLogout(msg, ok) {
+  if (isRecording) stopTreatment();
+  session = null; localStorage.removeItem("vc_session");
+  currentNurseInfo = null; currentNurse = ""; pendingNurse = null; currentPatient = null; currentPid = "";
+  document.getElementById("nurseModal").classList.add("hidden");
+  applyNurseLock();
+  stopScan();
+  showScreen("homeScreen");
+  if (msg) setMsg("nurseMsg", msg, !!ok);
+}
+
+// ---------- 30분 미사용 시 자동 로그아웃 ----------
+function touchActivity() { localStorage.setItem("vc_last_active", String(Date.now())); }
+["click", "touchstart", "keydown"].forEach(ev => document.addEventListener(ev, () => { if (session) touchActivity(); }, { passive: true }));
+function idleExpired() { return Date.now() - Number(localStorage.getItem("vc_last_active") || 0) > IDLE_LIMIT_MIN * 60000; }
+setInterval(() => {
+  if (session && !isRecording && idleExpired()) forceLogout(`${IDLE_LIMIT_MIN}분 동안 사용이 없어 자동 로그아웃되었습니다.`);
+}, 30000);
+
+// ---------- 환자 조회 ----------
+function setMsg(id, text, ok) { const el = document.getElementById(id); el.className = "msg " + (ok ? "ok" : "err"); el.textContent = text; }
+
+function stopScan() {
+  if (scanner) { scanner.stop().then(() => { scanner.clear(); scanner = null; }).catch(() => { scanner = null; }); }
+  document.getElementById("scanBtn").textContent = "바코드 스캔 시작";
+}
+function toggleScan() {
+  const btn = document.getElementById("scanBtn");
+  if (scanner) { stopScan(); return; }
+  if (typeof Html5Qrcode === "undefined") { setMsg("scanMsg", "바코드 기능을 불러오지 못했습니다. 인터넷 연결을 확인하세요.", false); return; }
+  scanner = new Html5Qrcode("reader");
+  btn.textContent = "스캔 중지";
+  scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: { width: 250, height: 120 } },
+    text => {
+      stopScan();
+      setMsg("scanMsg", `✅ 환자번호 입력 완료: ${text}`, true);
+      document.getElementById("pidInput").value = text;
+      setTimeout(() => openPatient(text), 600);
+    }, () => {}
+  ).catch(err => { scanner = null; btn.textContent = "바코드 스캔 시작"; setMsg("scanMsg", "카메라를 사용할 수 없습니다: " + err, false); });
+}
+
+async function openPatient(pid) {
+  pid = (pid || "").trim();
+  if (!currentNurse) { setMsg("pidMsg", "먼저 기본 화면에서 간호사를 확인해 주세요.", false); return; }
+  if (!pid) return;
+  setMsg("pidMsg", "☁️ 환자 정보를 불러오는 중...", true);
+  let rows;
+  try { rows = await dbGet("patients", `select=*&patient_no=eq.${enc(pid)}`); }
+  catch (e) { setMsg("pidMsg", "⚠️ 환자 정보를 불러오지 못했습니다: " + e.message, false); return; }
+  if (!rows.length) { setMsg("pidMsg", "등록되지 않은 환자번호입니다.", false); return; }
+  setMsg("pidMsg", "", true);
+  const r = rows[0];
+  currentPid = pid;
+  const p = currentPatient = { ward: r.ward || "-", dx: r.diagnosis || "-", allergy: r.allergies || [], note: r.caution || "-" };
+  document.getElementById("pPid").textContent = pid;
+  const allergyTxt = p.allergy.length ? p.allergy.join(", ") : "없음";
+  document.getElementById("pInfo").innerHTML =
+    `<dt>병동/병실</dt><dd>${escapeHtml(p.ward)}</dd><dt>진단명</dt><dd>${escapeHtml(p.dx)}</dd>` +
+    `<dt>알레르기</dt><dd class="${p.allergy.length ? 'warn' : ''}">${escapeHtml(allergyTxt)}</dd><dt>주의사항</dt><dd>${escapeHtml(p.note)}</dd>`;
+  renderHistory();
+  resetPatientScreen();
+  showScreen("patientScreen");
+  startRecording();
+}
+
+function newRecording() {
+  if (!isSaved && confirm("저장하지 않은 기록이 있습니다. 저장할까요?\n(확인: 저장 후 새 녹음 / 취소: 저장하지 않고 새 녹음)")) saveRecord();
+  resetPatientScreen();
+  window.scrollTo(0, 0);
+  startRecording();
+}
+
+function backToSearch() {
+  if (!isRecording && !isSaved && confirm("저장하지 않은 기록이 있습니다. 저장할까요?")) saveRecord();
+  if (isRecording && !confirm("녹음 중입니다. 처치완료 처리하고 나갈까요?")) return;
+  if (isRecording) stopTreatment();
+  mediaRecorder = null;
+  document.getElementById("pidInput").value = ""; document.getElementById("pidMsg").textContent = "";
+  showScreen("searchScreen");
+}
+
+// ---------- 녹음 + 음성인식 ----------
+// ---------- 녹음 + 받아쓰기 (v7: 모바일 우선) ----------
+// 모드: "both" = 원본 녹음 + 받아쓰기 / "srOnly" = 받아쓰기만 (안드로이드에서 마이크를 같이 못 쓸 때)
+const isAndroid = /Android/i.test(navigator.userAgent);
+let recMode = localStorage.getItem("vc_rec_mode") || "both";
+let srError = "", srResultCount = 0, srStarted = false, voiceSeconds = 0, levelTimer = null, audioCtx = null, recStream = null;
+
+const SR_ERRORS = {
+  "no-speech": "말소리가 감지되지 않았습니다. 휴대폰을 입 가까이 두고 다시 말씀해 보세요.",
+  "audio-capture": "받아쓰기가 마이크를 사용하지 못했습니다. 다른 기능(원본 녹음)이 마이크를 쓰고 있을 수 있습니다.",
+  "not-allowed": "마이크 또는 음성인식 권한이 거부되었습니다. 크롬 주소창 왼쪽 아이콘 → 권한에서 마이크를 허용하세요.",
+  "service-not-allowed": "이 기기에서 음성인식 서비스를 사용할 수 없습니다. 휴대폰 설정에서 Google 음성 입력이 켜져 있는지 확인하세요.",
+  "network": "음성인식에 인터넷 연결이 필요합니다. (크롬 받아쓰기는 Google 서버를 사용합니다) 와이파이/데이터를 확인하세요.",
+  "language-not-supported": "한국어 음성인식을 지원하지 않는 환경입니다.",
+  "aborted": "받아쓰기가 중간에 중단되었습니다."
+};
+
+function updateModeText() {
+  const t = recMode === "both" ? "🎙️ 원본 녹음 + 📝 받아쓰기" : "📝 받아쓰기 우선 (이 기기에서는 원본 녹음 없음)";
+  document.getElementById("modeText").textContent = "현재 모드: " + t;
+  document.getElementById("modeResetBtn").classList.toggle("hidden", recMode === "both");
+}
+function resetMode() {
+  localStorage.removeItem("vc_rec_mode"); recMode = "both"; updateModeText();
+  alert("다음 녹음부터 '원본 녹음 + 받아쓰기' 동시 모드로 다시 시도합니다.");
+}
+function showSrError(msg) {
+  const box = document.getElementById("srError");
+  box.innerHTML = "⚠️ " + msg; box.classList.remove("hidden");
+}
+
+async function startRecording() {
+  finalText = ""; audioChunks = []; audioBlob = null;
+  srError = ""; srResultCount = 0; srStarted = false; voiceSeconds = 0;
+  document.getElementById("srError").classList.add("hidden");
+  updateModeText();
+  isRecording = true;
+  startTime = Date.now();
+  timerId = setInterval(() => {
+    const s = Math.floor((Date.now() - startTime) / 1000);
+    const label = recMode === "both" ? "녹음 중" : "받아쓰기 중";
+    document.getElementById("recText").textContent = `${label} ${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;
+  }, 1000);
+
+  // ① 받아쓰기를 먼저 켬
+  const srOk = startRecognition();
+  // ② 그다음 원본 녹음을 켬 (동시 모드일 때만)
+  if (recMode === "both") {
+    await new Promise(r => setTimeout(r, srOk ? 800 : 0));
+    if (isRecording) await startMediaRecorder();
+  }
+}
+
+function startRecognition() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { showSrError("이 브라우저는 음성인식을 지원하지 않습니다. 크롬 브라우저로 열어 주세요."); return false; }
+  recognition = new SR();
+  recognition.lang = "ko-KR";
+  // 안드로이드는 continuous 모드에서 글자가 반복되는 문제가 있어, 한 문장씩 받고 자동으로 다시 시작
+  recognition.continuous = !isAndroid;
+  recognition.interimResults = true;
+  recognition.onstart = () => { srStarted = true; };
+  recognition.onresult = e => {
+    let interim = "";
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) { finalText += e.results[i][0].transcript + " "; srResultCount++; }
+      else interim += e.results[i][0].transcript;
+    }
+    if (interim) srResultCount++;
+    srError = "";
+    document.getElementById("srError").classList.add("hidden");
+    document.getElementById("liveText").innerHTML = escapeHtml(correctText(finalText)) + `<span class="interim">${escapeHtml(interim)}</span>`;
+    autoMeds = extractMeds(finalText + " " + interim);
+    renderMeds();
+  };
+  recognition.onerror = e => {
+    srError = e.error;
+    if (e.error === "no-speech" || e.error === "aborted") return; // 잠깐 조용한 건 정상 → 자동 재시작
+    showSrError(SR_ERRORS[e.error] || ("알 수 없는 오류: " + e.error));
+    if (e.error === "audio-capture" && recMode === "both") switchToSrOnly("받아쓰기가 마이크를 사용하지 못했습니다.");
+  };
+  recognition.onend = () => {
+    if (isRecording && !["not-allowed","service-not-allowed","language-not-supported"].includes(srError))
+      setTimeout(() => { if (isRecording) try { recognition.start(); } catch (e) {} }, 250);
+  };
+  try { recognition.start(); } catch (e) { showSrError("받아쓰기를 시작하지 못했습니다: " + e.message); return false; }
+  return true;
+}
+
+async function startMediaRecorder() {
+  try {
+    recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    // 휴대폰 기본 플레이어에서도 열리도록 m4a(mp4) 형식을 우선 사용
+    const type = ["audio/mp4", "audio/mp4;codecs=mp4a.40.2", "audio/webm;codecs=opus", "audio/webm"].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t));
+    mediaRecorder = type ? new MediaRecorder(recStream, { mimeType: type }) : new MediaRecorder(recStream);
+    mediaRecorder.ondataavailable = e => { if (e.data.size) audioChunks.push(e.data); };
+    mediaRecorder.onstop = () => {
+      audioBlob = new Blob(audioChunks, { type: mediaRecorder.mimeType || "audio/webm" });
+      document.getElementById("audioPlayer").src = URL.createObjectURL(audioBlob);
+      stopStream();
+    };
+    mediaRecorder.start(1000);
+    watchVoiceLevel(recStream);
+  } catch (e) {
+    showSrError("마이크 권한이 없어 원본 녹음을 할 수 없습니다. 받아쓰기만 진행합니다.");
+    recMode = "srOnly"; updateModeText();
+  }
+}
+
+// 녹음 마이크에 말소리가 들어오는데 받아쓰기 결과가 없으면 → 마이크를 같이 못 쓰는 기기로 판단
+function watchVoiceLevel(stream) {
+  try {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const an = audioCtx.createAnalyser(); an.fftSize = 512;
+    audioCtx.createMediaStreamSource(stream).connect(an);
+    const buf = new Uint8Array(an.fftSize);
+    levelTimer = setInterval(() => {
+      an.getByteTimeDomainData(buf);
+      let peak = 0; for (const v of buf) peak = Math.max(peak, Math.abs(v - 128));
+      if (peak > 12) voiceSeconds += 0.5;
+      if (recMode === "both" && voiceSeconds >= 4 && srResultCount === 0)
+        switchToSrOnly("말소리는 들어오는데 받아쓰기 결과가 없습니다. 이 기기는 녹음과 받아쓰기를 동시에 할 수 없는 것 같습니다.");
+    }, 500);
+  } catch (e) {}
+}
+
+function stopStream() {
+  clearInterval(levelTimer); levelTimer = null;
+  if (audioCtx) { audioCtx.close().catch(() => {}); audioCtx = null; }
+  if (recStream) { recStream.getTracks().forEach(t => t.stop()); recStream = null; }
+}
+
+// 동시 모드 실패 → 받아쓰기 우선으로 전환 (이 기기에 기억)
+function switchToSrOnly(reason) {
+  if (recMode === "srOnly") return;
+  recMode = "srOnly";
+  localStorage.setItem("vc_rec_mode", "srOnly");
+  if (mediaRecorder && mediaRecorder.state !== "inactive") { mediaRecorder.onstop = () => stopStream(); mediaRecorder.stop(); }
+  mediaRecorder = null; audioChunks = [];
+  updateModeText();
+  showSrError(reason + "<br>👉 <b>받아쓰기 우선 모드로 전환했습니다.</b> 지금 다시 말씀해 주세요. (이 기기에서는 원본 녹음 파일이 남지 않습니다)");
+  try { recognition.abort(); } catch (e) {}
+  setTimeout(() => { if (isRecording) try { recognition.start(); } catch (e) {} }, 400);
+}
+
+function stopTreatment() {
+  if (!isRecording) return;
+  isRecording = false;
+  clearInterval(timerId);
+  if (recognition) { recognition.onend = null; try { recognition.stop(); } catch (e) {} }
+  if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop(); else stopStream();
+  const bar = document.getElementById("recBar");
+  bar.classList.add("done");
+  bar.innerHTML = recMode === "both" ? "✅ 처치완료 · 원본 녹음 저장됨" : "✅ 처치완료 · 받아쓰기 완료 (원본 녹음 없음)";
+  document.getElementById("stopBtn").classList.add("hidden");
+  document.getElementById("newRecBtn").classList.remove("hidden");
+  isSaved = false;
+  // 받아쓴 글자가 하나도 없으면 이유를 표시
+  if (!finalText.trim()) {
+    const why = srError && SR_ERRORS[srError] ? SR_ERRORS[srError]
+      : !srStarted ? "받아쓰기가 시작되지 않았습니다. 크롬 브라우저인지, 마이크 권한이 허용되었는지 확인하세요."
+      : recMode === "both" ? "받아쓰기가 소리를 듣지 못했습니다. 원본 녹음과 마이크를 같이 쓰지 못하는 기기일 수 있습니다. 위의 모드가 '받아쓰기 우선'으로 바뀌었는지 확인 후 새 녹음을 해 보세요."
+      : "말소리가 인식되지 않았습니다. 조용한 곳에서 휴대폰을 입 가까이 두고 다시 시도하세요.";
+    showSrError("<b>받아쓰기 결과가 없습니다.</b><br>이유: " + why);
+  }
+  setTimeout(showResult, 500);
+}
+
+// ---------- 녹음 파일 저장 (.m4a 또는 .wav) ----------
+async function downloadAudio() {
+  if (!audioBlob) { alert(recMode === "srOnly" ? "받아쓰기 우선 모드에서는 원본 녹음 파일이 없습니다." : "녹음 파일이 없습니다."); return; }
+  let blob = audioBlob, ext = "m4a";
+  if (!/mp4|m4a|aac/.test(audioBlob.type)) {
+    // m4a로 녹음되지 않은 기기 → 어디서나 열리는 wav로 변환
+    try { blob = await toWav(audioBlob); ext = "wav"; }
+    catch (e) { ext = "webm"; alert("wav 변환에 실패해 원본 형식(webm)으로 저장합니다."); }
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `녹음_${currentPid}_${stamp()}.${ext}`;
+  document.body.appendChild(a); a.click(); a.remove();
+}
+async function toWav(blob) {
+  const ctx = new (window.AudioContext || window.webkitAudioContext)();
+  const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
+  ctx.close();
+  const ch = buf.getChannelData(0), rate = buf.sampleRate, len = ch.length;
+  const view = new DataView(new ArrayBuffer(44 + len * 2));
+  const w = (o, str) => { for (let i = 0; i < str.length; i++) view.setUint8(o + i, str.charCodeAt(i)); };
+  w(0, "RIFF"); view.setUint32(4, 36 + len * 2, true); w(8, "WAVE"); w(12, "fmt ");
+  view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+  view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+  w(36, "data"); view.setUint32(40, len * 2, true);
+  for (let i = 0; i < len; i++) { const v = Math.max(-1, Math.min(1, ch[i])); view.setInt16(44 + i * 2, v < 0 ? v * 0x8000 : v * 0x7fff, true); }
+  return new Blob([view], { type: "audio/wav" });
+}
+
+function showResult() {
+  const text = finalText.trim();
+  autoMeds = extractMeds(text);
+  medPhase = "edit";
+  renderMeds();
+  document.getElementById("fullText").value = correctText(text) || "(인식된 음성이 없습니다)";
+  document.getElementById("recCard").classList.remove("hidden");
+  document.getElementById("confirmMedBtn").classList.remove("hidden");
+  document.getElementById("medHelp").textContent = text
+    ? "✅ 실제 투여한 약물에 체크하고, 투여량·경로·특이사항을 확인한 뒤 [약물 기록 확정]을 눌러주세요."
+    : "받아쓰기 결과가 없어 자동으로 찾은 약물이 없습니다. 아래 칸에 직접 추가하거나 [새 녹음 시작]을 눌러주세요.";
+  setMsg("medMsg", "", true);
+  const dl = document.getElementById("downloadBtn");
+  dl.textContent = audioBlob ? `⬇️ 원본 녹음 파일 저장 (.${/mp4|m4a|aac/.test(audioBlob.type) ? "m4a" : "wav"})` : "⬇️ 원본 녹음 없음 (받아쓰기 우선 모드)";
+  dl.onclick = downloadAudio;
+}
+
+// ---------- 약물 인식 (v3: 부정어 감지) ----------
+// 약물 뒤에 이런 말이 나오면 '투여하지 않음'으로 판단
+const NEG_WORDS = ["금지","하지마","하지말","드리지마","주지마","먹지마","드시지마","중단","중지","보류","홀드","hold","안드","안줘","안주","안들어","안했","못드","못했","빼","제외","거부","거절","취소","스킵","생략"];
+const NEG_RE = new RegExp(NEG_WORDS.join("|"));
+function isNegated(text, start, end) {
+  let after = text.slice(start, end + 18);
+  // 다음 약물이 나오면 거기서 자름 (다른 약물 문장의 부정어를 가져오지 않도록)
+  MED_DICT.forEach(n => { const i = after.indexOf(n); if (i >= 0) after = after.slice(0, i); });
+  return NEG_RE.test(after);
+}
+
+function extractMeds(raw) {
+  const text = normalizeNumbers(raw).replace(/\s+/g, ""); // 띄어쓰기 무시
+  const meds = [], seen = new Set();
+  MED_DICT.forEach(name => {
+    const re = new RegExp(name + "[^0-9]{0,20}?(\\d+(?:\\.\\d+)?)" + UNIT_RE, "g");
+    let m;
+    while ((m = re.exec(text)) !== null) {
+      const gap = m[0].slice(name.length);
+      if (MED_DICT.some(n => n !== name && gap.includes(n))) { re.lastIndex = m.index + name.length; continue; } // 다른 약물의 용량을 가져오지 않도록
+      const around = text.slice(Math.max(0, m.index - 6), m.index + m[0].length + 8);
+      const r = ROUTES.find(([k]) => around.includes(k));
+      const dose = m[1] + (UNIT_NORM[m[2]] || m[2]);
+      const key = name + "|" + dose;
+      if (!seen.has(key)) { seen.add(key); meds.push({ key, name, dose, route: r ? r[1] : "-", negated: isNegated(text, m.index + name.length, m.index + m[0].length) }); }
+    }
+    // 용량 없이 약물명만 언급된 경우 (예: "아스피린 복용을 절대 금지합니다")
+    const idx = text.indexOf(name);
+    if (idx >= 0 && !meds.some(x => x.name === name)) {
+      const r = ROUTES.find(([k]) => text.slice(idx, idx + name.length + 8).includes(k));
+      meds.push({ key: name + "|?", name, dose: "용량 미확인", route: r ? r[1] : "-", negated: isNegated(text, idx + name.length, idx + name.length) });
+    }
+  });
+  return meds;
+}
+
+function isAllergic(name) {
+  const p = currentPatient;
+  return p && p.allergy.some(a => name.includes(a) || a.includes(name));
+}
+
+function checkAllergy(meds) {
+  meds.forEach(m => {
+    if (m.negated || m.zero) return; // "금지"로 언급됐거나 투여량 0이면 경고하지 않음
+    if (isAllergic(m.name) && !warnedAllergy.has(m.name)) {
+      warnedAllergy.add(m.name);
+      document.getElementById("allergyText").innerHTML =
+        `환자번호 <b>${currentPid}</b>는<br><b style="color:#dc2626;font-size:20px">${m.name}</b> 알레르기가 있습니다.<br>투약을 다시 확인하세요.`;
+      document.getElementById("allergyModal").classList.remove("hidden");
+      if (navigator.vibrate) navigator.vibrate([300, 100, 300]);
+    }
+  });
+}
+
+// ---------- 약물 표 (v5: 처치완료 후 직접 수정) ----------
+// medPhase: "rec"(녹음 중, 보기만) → "edit"(수정 가능) → "locked"(확정됨)
+let confirmed = {}, edits = {}, medPhase = "rec";
+const UNIT_OPTIONS = ["mg","mL","g","mcg","정","단위","IU","cc","앰플","팩","캡슐","포","L"];
+const ROUTE_OPTIONS = ["IV","PO","IM","SC","SL","흡입","외용","-"];
+
+function splitDose(dose) {
+  const m = /^(\d+(?:\.\d+)?)(.*)$/.exec(dose || "");
+  return m ? { amount: m[1], unit: m[2] || "mg" } : { amount: "", unit: "mg" };
+}
+function allMeds() {
+  return [...autoMeds, ...manualMeds.map(m => ({ ...m, manual: true }))].map(m => {
+    const base = splitDose(m.dose), e = edits[m.key] || {};
+    const amount = e.amount ?? base.amount, unit = e.unit ?? base.unit, route = e.route ?? m.route, note = e.note ?? "";
+    const zero = amount !== "" && amount != null && Number(amount) === 0;
+    return { ...m, amount, unit, route, note, zero, allergyReason: e.allergyReason || "", doseText: amount ? amount + unit : "용량 미확인" };
+  });
+}
+function isChecked(m) { return m.key in confirmed ? confirmed[m.key] : !!m.manual; }
+// 실제 투여로 인정: 체크됨 + 투여량이 0이 아님
+function isGiven(m) { return isChecked(m) && !m.zero; }
+// 투여량을 0으로 입력하면 → 투여하지 않음으로 자동 처리 (체크 해제)
+function onAmountChange(key, val) {
+  setEdit(key, "amount", val);
+  if (val !== "" && Number(val) === 0) confirmed[key] = false;
+  renderMeds();
+}
+function setEdit(key, field, val) { edits[key] = { ...(edits[key] || {}), [field]: val }; }
+const opts = (list, sel) => list.map(o => `<option ${o === sel ? "selected" : ""}>${o}</option>`).join("");
+
+function renderMeds() {
+  const all = allMeds();
+  checkAllergy(all);
+  const canEdit = medPhase === "edit";
+  document.getElementById("manualRow").classList.toggle("hidden", medPhase === "locked");
+  const tb = document.getElementById("medTable");
+  tb.innerHTML = all.length
+    ? all.map((m, i) => {
+        const allergic = isAllergic(m.name) && !m.negated && !m.zero;
+        const status = m.zero ? "⛔ 투여 안 함 (0)" : m.negated && !isChecked(m) ? "⛔ 금지·보류" : (isChecked(m) ? "✅ 투여 확인" : "🕒 확인 필요");
+        const doseCell = canEdit
+          ? `<div class="dose-edit"><input type="number" step="any" min="0" value="${m.amount}" placeholder="?" oninput="setEdit('${m.key}','amount',this.value)" onchange="onAmountChange('${m.key}', this.value)">
+             <select onchange="setEdit('${m.key}','unit',this.value)">${opts(UNIT_OPTIONS, m.unit)}</select></div>`
+          : `<b class="${m.amount ? '' : 'need'}">${m.doseText}</b>`;
+        const routeCell = canEdit
+          ? `<select class="route" onchange="setEdit('${m.key}','route',this.value)">${opts(ROUTE_OPTIONS, m.route)}</select>`
+          : m.route;
+        const row = `<tr class="${(m.negated && !isChecked(m)) || m.zero ? 'neg' : allergic ? 'allergy' : ''}">
+          <td class="chk"><input type="checkbox" ${isChecked(m) ? "checked" : ""} ${medPhase === "locked" ? "disabled" : ""} onchange="toggleConfirm('${m.key}', this.checked)"></td>
+          <td>${allergic ? '⚠️ ' : ''}${m.name}${m.manual ? ' ✍️' : ''}${m.allergyReason && isGiven(m) ? `<br><small style="color:#b91c1c">사유: ${escapeHtml(m.allergyReason)}</small>` : ''}</td><td>${doseCell}</td><td>${routeCell}</td>
+          <td class="status">${status}</td>
+          <td>${m.manual && canEdit ? `<button class="del" onclick="removeManual(${i - autoMeds.length})">✕</button>` : ''}</td></tr>`;
+        const noteRow = canEdit
+          ? `<tr class="note-row"><td></td><td colspan="5"><input value="${escapeHtml(m.note)}" placeholder="약물 특이사항 (예: 천천히 주입, 투여 후 30분 관찰)" oninput="setEdit('${m.key}','note',this.value)"></td></tr>`
+          : (m.note ? `<tr class="note-row"><td></td><td colspan="5" style="font-size:13px;color:#475569">📝 ${escapeHtml(m.note)}</td></tr>` : "");
+        return row + noteRow;
+      }).join("")
+    : '<tr><td colspan="6" class="empty">녹음 내용에서 자동으로 찾아 표시합니다</td></tr>';
+}
+
+function toggleConfirm(key, val) {
+  confirmed[key] = val;
+  // 0으로 입력된 약물을 다시 체크하면 투여량을 비워서 새로 입력하게 함
+  if (val && edits[key] && Number(edits[key].amount) === 0 && edits[key].amount !== "") setEdit(key, "amount", "");
+  renderMeds();
+}
+
+function addManualMed() {
+  const name = document.getElementById("mName").value.trim();
+  const dose = document.getElementById("mDose").value.replace(/\s+/g, "").trim();
+  if (!name) return;
+  manualMeds.push({ key: "manual|" + Date.now(), name, dose, route: document.getElementById("mRoute").value, negated: false });
+  document.getElementById("mName").value = ""; document.getElementById("mDose").value = "";
+  renderMeds();
+}
+function removeManual(i) { manualMeds.splice(i, 1); renderMeds(); }
+
+// 1단계: 약물 기록 확정 → 2단계: AI 요약 차팅 생성
+let acKey = null;
+function confirmMeds() {
+  const given = allMeds().filter(m => isGiven(m));
+  const missing = given.filter(m => !m.amount);
+  if (missing.length) { setMsg("medMsg", `⚠️ 투여량을 입력해 주세요: ${missing.map(m => m.name).join(", ")}`, false); return; }
+  // 알레르기 약물이 투여로 확정되려 하면 → 이중 확인 (사유 없으면 팝업)
+  const risky = given.find(m => isAllergic(m.name) && !m.allergyReason);
+  if (risky) { openAllergyConfirm(risky); return; }
+  medPhase = "locked";
+  renderMeds();
+  document.getElementById("confirmMedBtn").classList.add("hidden");
+  document.getElementById("medLocked").classList.remove("hidden");
+  document.getElementById("medHelp").textContent = "";
+  setMsg("medMsg", "", true);
+  document.getElementById("summaryText").value = makeSummary(finalText.trim());
+  document.getElementById("resultCard").classList.remove("hidden");
+  document.getElementById("resultCard").scrollIntoView({ behavior: "smooth" });
+}
+function unlockMeds() {
+  medPhase = "edit";
+  renderMeds();
+  document.getElementById("confirmMedBtn").classList.remove("hidden");
+  document.getElementById("medLocked").classList.add("hidden");
+  document.getElementById("resultCard").classList.add("hidden");
+}
+
+function openAllergyConfirm(m) {
+  acKey = m.key;
+  document.getElementById("acText").innerHTML =
+    `환자번호 <b>${currentPid}</b>는 <b style="color:#dc2626">${m.name}</b> 알레르기가 있습니다.<br><b>${m.name} ${m.doseText} ${m.route}</b><br>실제로 투여했습니까?`;
+  document.getElementById("acReason").value = "";
+  document.getElementById("acMsg").textContent = "";
+  document.getElementById("acReasonBox").classList.add("hidden");
+  document.getElementById("acReasonBtns").classList.add("hidden");
+  document.getElementById("acBtns").classList.remove("hidden");
+  document.getElementById("allergyConfirmModal").classList.remove("hidden");
+}
+function allergyAnswer(yes) {
+  if (yes) {
+    document.getElementById("acBtns").classList.add("hidden");
+    document.getElementById("acReasonBox").classList.remove("hidden");
+    document.getElementById("acReasonBtns").classList.remove("hidden");
+    document.getElementById("acReason").focus();
+    return;
+  }
+  // 아니오 → 투여 안 함으로 기록
+  confirmed[acKey] = false;
+  setEdit(acKey, "amount", "0");
+  document.getElementById("allergyConfirmModal").classList.add("hidden");
+  renderMeds();
+  confirmMeds();
+}
+function allergyReasonOk() {
+  const r = document.getElementById("acReason").value.trim();
+  if (r.length < 2) { setMsg("acMsg", "투여 사유를 입력해야 기록할 수 있습니다.", false); return; }
+  setEdit(acKey, "allergyReason", r);
+  document.getElementById("allergyConfirmModal").classList.add("hidden");
+  renderMeds();
+  confirmMeds();
+}
+
+// ---------- 특이사항 요약 규칙 (말 → 간호기록 문장) ----------
+const FINDINGS = [
+  [/발열|열이|열나|열증상|해열제증상|열감/, "발열 증상 호소"],
+  [/통증|아프|아파|쑤시|결리/, "통증 호소"],
+  [/어지럽|어지러|핑돌/, "어지러움 호소"],
+  [/메스껍|메스꺼|울렁|구역/, "오심 호소"],
+  [/구토|토했|토하/, "구토 있음"],
+  [/가렵|가려/, "소양감 호소"],
+  [/두드러기|발진|붉게/, "피부 발진 관찰됨"],
+  [/숨이차|숨쉬기|숨차|호흡곤란|답답/, "호흡 불편감 호소"],
+  [/출혈|피가/, "출혈 관찰됨"],
+  [/붓|부종/, "부종 관찰됨"],
+  [/잠을못|불면|못주무/, "수면 장애 호소"],
+  [/기침|가래/, "기침·객담 있음"],
+  [/설사/, "설사 있음"],
+  [/변비|변을못/, "변비 호소"],
+  [/불편하(시|신|면).{0,10}(말씀|알려|부르|벨|호출)|(말씀|알려|부르|벨|호출).{0,6}주세요/, "불편감 발생 시 간호사에게 알리도록 교육함"],
+  [/낙상|난간|미끄러|조심히일어/, "낙상 예방 교육함"],
+  [/금식/, "금식 유지 교육함"],
+  [/수분|물많이/, "수분 섭취 교육함"]
+];
+function summarizeFindings(raw) {
+  const t = correctText(raw).replace(/\s+/g, "");
+  const out = [];
+  FINDINGS.forEach(([re, phrase]) => { if (re.test(t) && !out.includes(phrase)) out.push(phrase); });
+  return out;
+}
+
+// ---------- 요약 ----------
+function makeSummary(raw) {
+  const text = normalizeNumbers(raw);
+  const meds = allMeds();
+  const given = meds.filter(m => isGiven(m));
+  const blocked = meds.filter(m => (m.negated && !isChecked(m)) || m.zero);
+  const vitals = [];
+  const bp = text.match(/혈압[^0-9]{0,6}(\d{2,3})\s*(?:에|\/|다시|over)?\s*(\d{2,3})/); if (bp) vitals.push(`BP ${bp[1]}/${bp[2]}mmHg`);
+  const bt = text.match(/(?:체온|열)[^0-9]{0,6}(\d{2}(?:\.\d)?)/); if (bt) vitals.push(`BT ${bt[1]}℃`);
+  const pr = text.match(/맥박[^0-9]{0,6}(\d{2,3})/); if (pr) vitals.push(`PR ${pr[1]}회/분`);
+  const bst = text.match(/혈당[^0-9]{0,6}(\d{2,3})/); if (bst) vitals.push(`BST ${bst[1]}mg/dL`);
+  const pain = text.match(/(?:통증|아픈)[^0-9]{0,10}(\d{1,2})\s*점/); if (pain) vitals.push(`통증 NRS ${pain[1]}점`);
+  const findings = summarizeFindings(raw);
+  const allergyMeds = given.filter(m => isAllergic(m.name)).map(m => m.name);
+  const fmt = m => `${m.name} ${m.doseText} ${m.route}${m.note ? ` (${m.note})` : ""}`;
+  const lines = [
+    `[일시] ${new Date().toLocaleString("ko-KR")}`,
+    `[환자번호] ${currentPid}`,
+    `[담당] ${currentNurse} 간호사 (사번 ${currentNurseInfo?.emp_no || "-"})`,
+    `[투여 약물] ${given.length ? given.map(fmt).join(", ") : "없음"}`
+  ];
+  if (blocked.length) lines.push(`[투여 안 함/금지/보류] ${blocked.map(m => m.name + (m.zero ? " (투여량 0)" : "")).join(", ")}`);
+  lines.push(`[활력징후] ${vitals.length ? vitals.join(", ") : "언급 없음"}`);
+  lines.push(`[환자 호소/특이사항] ${findings.length ? findings.join(", ") : "특이사항 없음"}`);
+  given.filter(m => isAllergic(m.name)).forEach(m =>
+    lines.push(`[⚠️ 알레르기 약물 투여] ${m.name} ${m.doseText} ${m.route} / 투여 사유: ${m.allergyReason || "미입력"}`));
+  return lines.join("\n");
+}
+
+// ---------- 저장 / 이전 기록 ----------
+// ---------- Supabase 연결 (모든 기기가 같은 기록을 공유) ----------
+// ⚠️ 실습용: Publishable key만 사용. Secret key는 절대 넣지 마세요. 가상 데이터만 저장하세요.
+async function getHistory(pid) {
+  const rows = await dbGet("charts", `patient_no=eq.${encodeURIComponent(pid)}&order=created_at.desc&select=*`);
+  const saved = rows.map(r => ({ time: new Date(r.created_at).toLocaleString("ko-KR"), nurse: r.nurse, summary: r.summary }));
+  return saved;
+}
+async function renderHistory() {
+  const box = document.getElementById("history");
+  const pid = currentPid;
+  box.innerHTML = '<p class="empty">☁️ 기록을 불러오는 중...</p>';
+  try {
+    const list = await getHistory(pid);
+    if (pid !== currentPid) return;
+    box.innerHTML = list.length
+      ? list.map(h => `<div class="history-item"><div class="meta">${escapeHtml(h.time)} · ${escapeHtml(h.nurse || "")}</div>${escapeHtml(h.summary || "")}</div>`).join("")
+      : '<p class="empty">이전 기록이 없습니다.</p>';
+  } catch (e) {
+    box.innerHTML = `<p class="err msg">⚠️ 서버에서 기록을 불러오지 못했습니다.<br>${escapeHtml(e.message)}</p>`;
+  }
+}
+async function saveRecord() {
+  if (medPhase !== "locked") { setMsg("medMsg", "⚠️ 먼저 [약물 기록 확정]을 눌러주세요.", false); return; }
+  // 화면이 바뀌기 전에 저장할 내용을 먼저 담아둠
+  const row = { patient_no: currentPid, nurse: currentNurse, nurse_emp_no: currentNurseInfo?.emp_no || null,
+    summary: document.getElementById("summaryText").value, transcript: document.getElementById("fullText").value };
+  isSaved = true;
+  setMsg("copyMsg", "☁️ 서버에 저장하는 중...", true);
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/charts`, {
+      method: "POST", headers: await authHeaders({ "Prefer": "return=minimal" }), body: JSON.stringify(row) });
+    if (!res.ok) throw new Error(`(${res.status}) ${await res.text()}`);
+    setMsg("copyMsg", "💾 서버에 저장되었습니다. 다른 기기에서도 이전 기록으로 볼 수 있어요.", true);
+    if (row.patient_no === currentPid) renderHistory();
+  } catch (e) {
+    isSaved = false;
+    setMsg("copyMsg", "⚠️ 저장 실패: " + e.message + " (인터넷 연결이나 Supabase 설정을 확인하세요)", false);
+  }
+}
+function copySummary() {
+  const t = document.getElementById("summaryText");
+  (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject())
+    .catch(() => { t.select(); document.execCommand("copy"); })
+    .finally(() => setMsg("copyMsg", "✅ 복사되었습니다. EMR에 붙여넣기 하세요.", true));
+}
+
+// ---------- 공통 ----------
+function resetPatientScreen() {
+  const bar = document.getElementById("recBar");
+  bar.className = "rec-bar"; bar.innerHTML = '<span class="dot"></span><span id="recText">녹음 중 00:00</span>';
+  document.getElementById("stopBtn").classList.remove("hidden");
+  document.getElementById("newRecBtn").classList.add("hidden");
+  document.getElementById("resultCard").classList.add("hidden");
+  document.getElementById("recCard").classList.add("hidden");
+  document.getElementById("confirmMedBtn").classList.add("hidden");
+  document.getElementById("medLocked").classList.add("hidden");
+  document.getElementById("medMsg").textContent = "";
+  document.getElementById("medHelp").textContent = "녹음 중에는 자동으로 찾은 약물이 표시돼요. 처치완료 후 투여량·경로·특이사항을 수정할 수 있어요.";
+  document.getElementById("liveText").innerHTML = '<span class="empty">말씀하시면 여기에 표시됩니다...</span>';
+  document.getElementById("copyMsg").textContent = "";
+  autoMeds = []; manualMeds = []; warnedAllergy = new Set(); confirmed = {}; edits = {}; medPhase = "rec"; isSaved = true; finalText = "";
+  renderMeds();
+}
+function stamp() { const d = new Date(); return d.toISOString().slice(0,16).replace(/[-:T]/g, ""); }
+function escapeHtml(s) { return String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" })[c]); }
+
+// ---------- 시작 ----------
+applyNurseLock();
+localStorage.removeItem("vc_fixed_nurse_v9");
+// 새로고침해도 로그인 유지 (단, 30분 미사용이면 로그아웃)
+if (session) {
+  if (idleExpired()) forceLogout(`${IDLE_LIMIT_MIN}분 동안 사용이 없어 자동 로그아웃되었습니다.`);
+  else loadMyNurseInfo(false).catch(e => forceLogout("다시 로그인해 주세요. (" + e.message + ")"));
+}
+</script>
+</body>
+</html>
