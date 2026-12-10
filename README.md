@@ -11,7 +11,7 @@
 |---|---|
 | ![데모1](./assets/demo1.gif) | ![데모2](./assets/demo2.gif) |
 
-
+/Users/admin/nursing-voice-chart-pipeline/assets/demo_full.mp4
 <br>
 
 ## 1. Project Overview
