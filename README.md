@@ -1,4 +1,5 @@
 # 🩺 Nursing Voice Chart Pipeline
+### Mobile Voice Charting with Role-Based Access on Supabase
 
 > 병동 간호사가 처치 중 나눈 대화를 휴대폰으로 받아쓰고, 약물(이름·용량·경로)과 특이사항을 추출해
 > 간호사 확인을 거친 차팅 요약을 Supabase에 저장하는 모바일 웹앱입니다.
@@ -16,14 +17,15 @@
 
 단일 HTML 시제품에서 출발해 GitHub Pages 배포, Supabase DB 분리, 사번 로그인과 역할별 권한(RLS)까지 **실제 병원 전산팀과 협업할 수 있는 수준의 구조**로 확장했습니다.
 
-![데모](docs/images/demo.gif)
+![데모](./assets/demo.gif)
 
 | 로그인 | 환자 화면 | AI 요약 차팅 |
 |---|---|---|
-| ![로그인](docs/images/01_login.png) | ![환자 화면](docs/images/02_patient.png) | ![AI 요약](docs/images/03_summary.png) |
+| ![로그인](./assets/01_login.png) | ![환자 화면](./assets/02_patient.png) | ![AI 요약](./assets/03_summary.png) |
 
 🔗 **Live Demo**: https://bitnadata1106.github.io/nursing-voice-chart-pipeline/
-> 데모 계정은 요청 시 제공합니다. (가상 데이터만 사용)
+> 위 어플의 모든 데이터는 가상입니다. 데모 계정은 간호사 계정 1개를 제공합니다.
+> ID: N2026-011, PW: demo
 
 ### Project Goal
 
@@ -38,13 +40,17 @@
 
 ## 2. Architecture
 
-![System Architecture](<./assets/System Architecture.png>)
+![System Architecture](./assets/architecture.png)
 
 휴대폰 크롬 (Web Speech API · MediaRecorder) → GitHub Pages (HTTPS 정적 배포) → Supabase (Postgres · Auth · RLS)
 
 <br>
 
 ## 3. My Role
+
+**My Focus: Data Access & Mobile Reliability**
+
+`사번 로그인 → Supabase Auth → my_role()·my_emp_no() → RLS`
 
 | 영역 | 기여 형태 | 담당 내용 |
 |---|---|---|
@@ -72,7 +78,7 @@
 
 ### 4-1. Access Flow
 
-![Access Flow](<./assets/Access Flow.png>)
+![Access Flow](./assets/access-flow.png)
 
 ① 간호사가 사번·비밀번호 입력  
 ② 앱이 `사번@example.com`으로 변환해 Supabase Auth 로그인  
@@ -198,7 +204,7 @@ if (recMode === "both" && voiceSeconds >= 4 && srResultCount === 0)
 ## 6. 규칙 기반 약물 추출
 > AI 협업 구현 · 개인 테스트
 
-LLM 호출 없이 약물 사전(약 50개)과 규칙으로 약물 이름·용량·경로를 추출하고, 간호사가 확인한 뒤에만 차팅 요약이 만들어지도록 했습니다.
+LLM 호출 없이 약물 사전(47개, 분류어 포함)과 규칙으로 약물 이름·용량·경로를 추출하고, 간호사가 확인한 뒤에만 차팅 요약이 만들어지도록 했습니다.
 
 ### 주요 작업
 * 한글 숫자 → 숫자 변환 ("일정" → "1정"), 단위 정규화
@@ -212,7 +218,7 @@ LLM 호출 없이 약물 사전(약 50개)과 규칙으로 약물 이름·용량
 | "복용 절대 금지"가 투여로 기록 | 부정 표현 미처리 | 부정어 감지 + 간호사 투여 확인 체크 |
 | 0mL 입력해도 알레르기 경고 | 체크 여부만으로 투여 판단 | 0 = 투여 안 함, 알레르기 약물 사유 필수 |
 
-### 한계
+### 6-1. 한계
 - 사전에 없는 약물이나 표현은 추출하지 못해 간호사가 직접 추가해야 합니다.
 - 병원 약품 마스터 DB와 연결되지 않아 사전을 사람이 수동으로 관리해야 합니다.
 - 추출 정확도를 수치로 검증하지 않았습니다 (가상 대화로만 테스트).
@@ -246,15 +252,12 @@ LLM 호출 없이 약물 사전(약 50개)과 규칙으로 약물 이름·용량
 nursing-voice-chart-pipeline
 │
 ├── assets
-│   ├── System Architecture.png
-│   └── Access Flow.png
-│
-├── docs
-│   └── images
-│       ├── demo.gif
-│       ├── 01_login.png
-│       ├── 02_patient.png
-│       └── 03_summary.png
+│   ├── architecture.png
+│   ├── access-flow.png
+│   ├── demo.gif
+│   ├── 01_login.png
+│   ├── 02_patient.png
+│   └── 03_summary.png
 │
 ├── supabase
 │   ├── migrations
@@ -266,7 +269,6 @@ nursing-voice-chart-pipeline
 │   └── README.md
 │
 ├── index.html
-├── CLAUDE.md
 └── README.md
 ```
 
@@ -288,13 +290,17 @@ nursing-voice-chart-pipeline
 
 현재 구현은 가상 데이터로 흐름을 검증한 MVP 수준으로, 실제 병원에서 쓰려면 다음 개선이 필요합니다.
 
-* **Server-side STT**: 녹음 후 Supabase Edge Function에서 STT API로 변환해 안드로이드 동시 사용 문제를 근본 해결 (유료·외부 전송이라 병원 보안 승인 필요)
-* **LLM 기반 추출**: 사전 밖 표현을 놓치는 규칙 기반 추출을 보완
-* **EMR 연동**: 병원 내부 서버·기존 차트 시스템과 연결
-* **Compliance**: 개인정보 보호 규정 검토, 접근 로그·감사 기록
+* **Server-side STT**: 녹음 후 Supabase Edge Function에서 STT API로 변환해 안드로이드 동시 사용 문제, 원본 녹음 미보존, 4초 고정 전환 기준을 함께 해소 (유료·외부 전송이라 병원 보안 승인 필요)
+* **LLM 기반 추출 + 정확도 평가**: 사전 밖 표현을 놓치는 규칙 기반 추출을 보완하고, 가상 대화 세트로 추출 정확도를 수치로 측정
+* **EMR·인사·약품 마스터 연동**: 계정·역할 수동 생성과 약물 사전 수동 관리를 병원 시스템 연동으로 대체
+* **Security & Compliance**: 병원 통합 로그인(SSO)·2단계 인증, 조회 접근 로그(감사 기록), 개인정보 보호 규정 검토
 * **Operations**: Supabase 무료 플랜 7일 미사용 일시정지 대응, 유료 플랜 또는 병원 내부 호스팅
 
 이를 통해 현재의 **음성 차팅 MVP를 병원 전산팀과 협업 가능한 운영 구조로 확장**할 수 있습니다.
+
+<br>
+
+**Key Takeaway:** 코드를 직접 쓰지 않아도 **데이터 구조·권한·실기기 문제 원인을 정의하는 역할**이 결과물의 운영 가능성을 결정한다는 것을 확인했습니다.
 
 ---
 
