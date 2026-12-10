@@ -29,7 +29,8 @@
 
 🔗 **Live Demo**: https://bitnadata1106.github.io/nursing-voice-chart-pipeline/
 > 위 어플의 모든 데이터는 가상입니다. 데모 계정은 간호사 계정 1개를 제공합니다.
-> ID: N2026-011, PW: demo
+
+> 정간호 간호사 | ID: N2026-011, PW: demo2626 
 
 ### Project Goal
 
