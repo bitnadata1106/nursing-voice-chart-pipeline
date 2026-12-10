@@ -7,6 +7,11 @@
 본 저장소는 병원 인력 DX 교육(바이브코딩 PBL)의 보조강사로서, 수강생(간호사)이 겪을 막힘을 미리 파악하기 위해 **AI와의 대화만으로 v1~v10까지 직접 만들어 본 개인 프로젝트**입니다.
 코드는 AI가 생성했고, 저는 **요구사항 정의, 데이터 구조·권한 설계, 실기기 테스트와 문제 원인 분석, 배포**를 맡아 정리했습니다.
 
+| ① 로그인 · 본인확인 · 바코드 환자 인식 | ② 음성 녹음 · 알러지 경고 · AI 요약 · 저장 |
+|---|---|
+| ![데모1](./assets/demo1.gif) | ![데모2](./assets/demo2.gif) |
+
+
 <br>
 
 ## 1. Project Overview
@@ -17,11 +22,10 @@
 
 단일 HTML 시제품에서 출발해 GitHub Pages 배포, Supabase DB 분리, 사번 로그인과 역할별 권한(RLS)까지 **실제 병원 전산팀과 협업할 수 있는 수준의 구조**로 확장했습니다.
 
-![데모](./assets/demo.gif)
 
 | 로그인 | 환자 화면 | AI 요약 차팅 |
 |---|---|---|
-| ![로그인](./assets/01_login.png) | ![환자 화면](./assets/02_patient.png) | ![AI 요약](./assets/03_summary.png) |
+| ![로그인](./assets/01_login.jpeg) | ![환자 화면](./assets/03_patient.jpeg) | ![AI 요약](./assets/04_ai_summary.jpeg) |
 
 🔗 **Live Demo**: https://bitnadata1106.github.io/nursing-voice-chart-pipeline/
 > 위 어플의 모든 데이터는 가상입니다. 데모 계정은 간호사 계정 1개를 제공합니다.
@@ -254,10 +258,14 @@ nursing-voice-chart-pipeline
 ├── assets
 │   ├── architecture.png
 │   ├── access-flow.png
-│   ├── demo.gif
-│   ├── 01_login.png
-│   ├── 02_patient.png
-│   └── 03_summary.png
+│   ├── demo1.gif
+│   ├── demo2.gif
+│   ├── demo_full.mp4
+│   ├── 01_login.jpeg
+│   ├── 02_identify_nurse.jpeg
+│   ├── 03_patient.jpeg
+│   ├── 04_ai_summary.jpeg
+│   └── patients_barcode_demo.png
 │
 ├── supabase
 │   ├── migrations
@@ -268,6 +276,7 @@ nursing-voice-chart-pipeline
 │   ├── seed.sql
 │   └── README.md
 │
+├── .gitignore
 ├── index.html
 └── README.md
 ```
